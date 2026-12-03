@@ -1,151 +1,74 @@
-# Team Project Guide — Building an App with se-agent 
+ StudyRoom Scheduler: Final Project Prompt (Team Tutor Titans)
 
+## 1. Role
+Act as a senior software engineer leading the four se-agent engineering agents (ch05_process_model.md, ch06_architecture.md, ch07-design.md, ch08-software-testing.md) to produce one coherent application. Prioritize correctness, simplicity, maintainability, sustainability, testability, security and privacy. Do not invent requirements, technologies or features.
 
-You are building a real (small) app as a team, the way Sommerville describes software being built:
-understand the process, agree requirements, model the system, choose an architecture, implement,
-test, and plan for change. se-agent is your **assistant**, not your team member. It drafts; you decide.
+## 2. Context
+- **Application:** StudyRoom Scheduler, a small web app to view, book and cancel campus study rooms with no accounts and no personal data.
+- **Problem:** Room booking systems usually require sign-in and keep a record of who used which room. This app does conflict-free scheduling while storing nothing about people.
+- **Users:** Students on a laptop or phone browser. Anonymous; there is no login and no admin.
+- **Boundaries:** Outside the system: the anonymous visitor and the room configuration. Inside: schedule view, booking rules, SQLite store.
+- **Data:** Invented demo rooms only (6 rooms, 60-minute slots). Stored data: room, start time, status (Available or Booked) and a SHA-256 hash of the cancel code.
+- **Environment:** Local machine, Python 3, Flask, SQLite (`sqlite3` module), pytest. No public deployment, no paid service, no AI at runtime.
+- **Engineering prompts:** ch05 (modeling), ch06 (architecture), ch07 (design and implementation) and ch08 (testing). Use them as written. Supply only the project facts below.
 
-**The rule that matters most:** the AI writes first drafts. Every artifact it produces must be
-read, corrected, and *owned* by a named human on your team. "The AI said so" is never a justification
-in a design review.
+## 3. Task/Objective
+Generate a working, tested, documented application that meets Section 4. Success means: all Must requirements work, every requirement has a passing test, privacy limits hold, and another developer can install, run, test and extend it. Expected outcomes:
+- **Modeling (ch05):** context, use cases, class/data and state models for the requirements below.
+- **Architecture (ch06):** a three-layer design with recorded decisions and trade-offs.
+- **Design and implementation (ch07):** modular code with State, Repository and Facade patterns.
+- **Testing (ch08):** unit, component and system tests with requirement-to-test traceability.
+- **Integration:** all files fit together and run with the stated commands.
 
----
+## 4. Requirements
+**Mandatory (M) and optional (O).**
+- R1 (M): View rooms and one-hour slots for a chosen date, filterable by building, capacity and time. Each slot shows Available, Booked, Unavailable or Expired.
+- R2 (M): Book an Available slot. It becomes Booked and a random one-time cancel code (at least 10 characters, from `secrets`) is shown once.
+- R3 (M): Book 2 or 3 consecutive slots in one room in one request. All are booked or none are, in one atomic transaction.
+- R4 (M): Never allow two bookings for one slot, even for simultaneous requests.
+- R5 (M): Cancel with the cancel code; the slot(s) return to Available. A wrong code is rejected and changes nothing.
+- R6 (M): Reject past slots and slots more than 14 days ahead.
+- R7 (M): Load rooms (id, building, capacity) and closed periods from `rooms_config.py`. Closed slots show Unavailable and cannot be booked.
+- R8 (M): Validate every input. Invalid requests return a clear error and change nothing.
+- R9 (M): Rate limit booking and cancel attempts, in memory only.
+- R10 (M): Store only room, start time, status and the code hash. Never store or log names, emails, passwords, cookies, IP addresses or user IDs.
+- R11 (M): Use parameterized SQL only. A database unique rule allows one Booked record per slot.
+- R12 (O): Keyboard-only use, readable contrast, schedule for 6 rooms in under 1 second.
+- **Business rules:** 3-slot cap per request; Unavailable and Expired are derived when viewing, not stored; a cancel code is never logged or stored in plain text.
+- **Errors:** Return clear messages (conflict, invalid date, wrong code, rate limit) without exposing internals.
 
-## 1. How the project runs
+## 5. Constraints
+- **Allowed source types:** HTML, CSS, JavaScript or Python only, in a flat file layout with no folders and a unique file name for each file. Give each file as its own fenced code block with the file name on the first line.
+- **No other file types.** That means no JSON, YAML, `requirements.txt` or `templates/` folder. Serve `index.html`, `style.css` and `app.js` from the flat directory with explicit Flask routes. List dependencies (Flask, pytest) in the installation text.
+- Use the simplest design that meets Section 4. No extra features, accounts, login, roles, booking history, notifications, payments, calendar sync or admin screen. No AI feature, external service, credential or secret.
+- Only Flask and the Python standard library for the app, and pytest for tests. Do not add other dependencies.
+- Local use only; do not require deployment. Do not use any real person's data, and do not invent fake personal profiles.
 
-| Part | What it is |
-|---|---|
-| Team | 4–5 students, roles below |
-| Product | A small app, grown from the water-tracker brief or a team-chosen idea approved by the instructor |
-| Method | Agile, in short sprints (Sommerville Ch 3), with plan-driven *documents* where they earn their keep |
-| AI | Your team's own structured prompts in `prompts/`, run through se-agent |
-| Hub | Your team's GitHub fork: code, docs, issues, and the sprint board |
+## 6. Process
+Let the prompt router choose the order of agents. Do not repeat their procedures.
+- **ch05 modeling:** Show the visitor and `rooms_config.py` as outside the system. Use only Room and Slot entities, with no user entity. Give a state model for Available and Booked, and a sequence for booking and cancel.
+- **ch06 architecture:** Flask routes, a service layer for scheduling rules, and a repository over SQLite, with no authentication layer. Record decisions for the atomic transaction, the unique rule and in-memory rate limiting.
+- **ch07 design and implementation:** Routes call only the service. The service calls only the repository. Keep rules, data access and web code in separate modules. A rule change (cap, window) must need only a small, local edit.
+- **ch08 testing:** Write tests first where practical. Cover units, components and the whole system, plus boundary cases (now, 14 days, 15 days, 1 to 3 slots, 4 slots) and negative cases (wrong or reused code, SQL injection strings).
+- **Traceability:** Each requirement maps to a model element, a component, code and at least one test. Report gaps, conflicts or missing information instead of guessing.
 
-### Roles (rotate the "Scrum" role each sprint)
-- **Product Owner** — owns the brief and requirements; decides priority.
-- **Process lead / Scrum master** — runs stand-ups, keeps the board honest, runs retrospectives.
-- **Architect** — owns the architecture description and its decisions log.
-- **Quality lead** — owns the test plan, runs the tests, owns the definition of done.
-- **Prompt engineer** — owns `prompts/`: maintains the 8-section prompts, reviews every run.
+## 7. Output Format
+Return, in this order, all labeled with file names:
+1. System models (context, data, state, sequence), as text or Mermaid in a fenced block.
+2. Architecture notes and decision log.
+3. Complete source code, one fenced block per file, file name on the first line. No pseudocode or fragments.
+4. Tests, run with `pytest -v`, including: two simultaneous bookings for one slot, an all-or-nothing block, cancel with a correct and a wrong code, date window, injection strings, a privacy scan of the schema and logs, and a check that no AI or paid-service library is imported.
+5. Dependencies, configuration, installation and run instructions.
+6. A requirement-to-test traceability table.
+7. Known limitations and unresolved issues.
 
-Everyone writes code and everyone reviews. Roles mean *accountable*, not *sole worker*.
-
----
-
-## 2. The phases (Sommerville mapping)
-
-Each phase has: **purpose**, a **prompt** your team writes, **human work**, and **a deliverable** committed to `docs/`.
-The workbook (`TEAM_WORKBOOK.md`) is the fill-in version.
-
-### Phase 0 — Team & process (Ch 2, Ch 3)
-- Choose your process: say *why* (plan-driven, incremental, agile; Ch 2) and which agile practices you use (stories, sprints, stand-ups, retrospectives; Ch 3).
-- Create the repo board: columns *Backlog / Sprint / Doing / Review / Done*.
-- Write your **Definition of Done** (e.g., reviewed by one other person, tests pass, docs updated).
-- **Deliverable:** `docs/00_team_charter.md`.
-
-### Phase 1 — Requirements (Ch 4)
-- Interview the “customer” (the instructor / your Product Owner). Write **user stories** with acceptance criteria, and separate **functional** from **non-functional** requirements (performance, usability, security, cost).
-- Write the **project brief** (`docs/BRIEF_TEMPLATE.md`) — this is the *input to se-agent*. Keep it under ~4000 characters; the router warns beyond that.
-- Prompt idea: a requirements-engineer prompt that turns the brief into numbered, testable requirements and flags ambiguity.
-- **Human check:** is every requirement testable? Could two people read it the same way? Remove anything unneeded (YAGNI).
-- **Deliverable:** `docs/01_requirements.md`.
-
-### Phase 2 — System modeling (Ch 5)
-- Context model (what is inside/outside the system), use cases or interaction (sequence) models, a structural (class) model, a behavioral (state) model for anything with modes.
-- Text diagrams are fine (Mermaid is rendered by GitHub).
-- **Human check:** do the models agree with the requirements and with each other?
-- **Deliverable:** `docs/02_models.md`.
-
-### Phase 3 — Architecture (Ch 6)
-- Choose a pattern deliberately (layered, MVC, client-server, pipe-and-filter…) and write down *why*, tied to the non-functional requirements.
-- Keep a **decisions log**: decision, alternatives, reason, consequences.
-- If your app calls an AI model or uses Hugging Face (see §6), the architecture must show where, what happens when it is slow, wrong, or unavailable, and what it costs per use.
-- **Deliverable:** `docs/03_architecture.md`.
-
-### Phase 4 — Design & implementation (Ch 7)
-- Design patterns where they help (Observer, Strategy, Facade…), reuse before writing (libraries, open source; mind licenses), configuration management (branches, pull requests, code review).
-- Separate logic from display so logic can be unit-tested.
-- Use se-agent's generated code as a **starting draft**; the team integrates, simplifies, and fixes it.
-- **Deliverable:** working code in the repo, merged through reviewed pull requests.
-
-### Phase 5 — Testing (Ch 8)
-- Development testing (unit, component, system), test-driven where practical, then release testing against the requirements and user testing with someone outside the team.
-- Map **each requirement to at least one test**; keep that map in `docs/05_test_plan.md`.
-- An AI-written test that passes is not proof; check that a test fails when the code is broken (try it).
-- **Deliverable:** tests that run with one command, plus the test plan.
-
-### Phase 6 — Evolution & delivery (Ch 9)
-- Plan for change: what is most likely to change, and how hard would it be? Write a **change request** for one realistic change and carry it out.
-- Retrospective: what did the process, the AI, and the team do well or badly?
-- **Deliverable:** `docs/06_evolution_and_retro.md`, a demo, and a short run-it-yourself README for your app.
-
----
-
-## 3. Sprint rhythm (adapt to the weeks you have)
-
-| When | Do |
-|---|---|
-| Sprint start | Pick stories from the backlog; estimate; assign owners |
-| Daily / each class | 3-line stand-up: done / next / blocked |
-| Mid-sprint | Request an AI run if needed (see §4) |
-| Sprint end | Demo working software; retrospective (one improvement for next sprint) |
-
-Suggested pacing across the remaining weeks: **Sprint 1** — charter, brief, requirements, first prompts;
-**Sprint 2** — models, architecture, first working slice; **Sprint 3** — features, tests, evolution change;
-**Final** — polish, demo, retrospective. Your instructor sets the real dates.
-
----
-
-## 4. Using se-agent (and the cost rules)
-
-**Who runs it:** the instructor's account pays for runs. Teams do **not** put their own keys in the repo.
-
-**Requesting a run:** open an Issue using the *Run request* template. State: which brief file/branch,
-which prompts, what you expect to get, and why a run is worth it *now*. The instructor runs it and
-posts the output folder (or the log) back to the Issue.
-
-**Before you request:**
-1. Run `uv run pytest` in your fork — everything must pass.
-2. Run `uv run python cost_estimate.py` and read the Light/Typical/Heavy figures.
-3. Re-read your brief. A vague brief produces a vague (and still expensive) run.
-4. Make sure each prompt follows the 8-section template and is committed.
-
-**Budget rules**
-- One run per team per sprint by default; ask if you need more.
-- Cheap model (`gpt-6-luna`) for iteration; a stronger model only for a planned demo run.
-- The router has a **spending guard** (default $2.00 / 1,000,000 tokens per run). A run that hits it stops and saves what it finished.
-- Never paste your own key into any file in the repo; `.env` is git-ignored — keep it that way.
-
-**After a run:** the Prompt engineer reviews `output/<timestamp>/` — the step files, `run.log`, `usage.json`, and the generated `app/` files — and files Issues for everything that is wrong. Then the team decides what to adopt.
-
----
-
-## 5. AI use: what is expected
-
-- **Allowed:** drafting requirements, models, tests, and code from your own prompts, then improving them.
-- **Required:** record in each deliverable which parts were AI-drafted and what your team changed or rejected (a short “AI contribution” note).
-- **Not allowed:** submitting unreviewed output; hiding AI use; putting secrets in prompts or briefs.
-- **Evaluated:** quality of your prompts, quality of your *review*, and whether you can explain and defend every design decision without the AI.
-
----
-
-## 6. Optional: AI features inside your app (Hugging Face)
-
-Your app may use models for text, images, or audio. This is a *design* topic as much as a coding one:
-latency, cost, failure handling, privacy, and testing non-deterministic output. Ideas that fit a small app:
-
-| Capability | Example feature | Notes |
-|---|---|---|
-| Text classification / sentiment / summarization (transformers `pipeline`) | Auto-tag entries; summarize a week | CPU-feasible with small models |
-| Speech-to-text (e.g. Whisper-family) | “Say what you drank” | Needs audio permissions; test on noisy input |
-| Text-to-speech | Read the daily summary aloud | Accessibility angle |
-| Image generation (diffusion) | Illustrate a streak badge | Needs a GPU or a hosted API; slow and costly |
-| Embeddings + search | Find similar past entries | Small, cheap, and testable |
-
-Rules: get instructor approval first; every AI feature needs a non-AI fallback; document the model name, license, and what data leaves the user's device.
-
----
-
-## 7. Grading outline (instructor adjusts)
-Process & collaboration (repo history, board, reviews) · Requirements & models · Architecture & decisions log ·
-Working software & tests · Prompts and review of AI output · Evolution change & retrospective · Demo.
+## 8. Verification
+Check and report on each item:
+- All Must requirements are implemented and each has a test.
+- Models match the requirements, the architecture matches the models, and the code matches the architecture.
+- Modules are compatible and every file and dependency is listed.
+- Boundary and failure cases are tested. The simultaneous booking test shows exactly one booking.
+- The database and logs contain no personal data. Queries are parameterized and codes are stored only as hashes.
+- Another developer can install, run, test and extend the app from the instructions.
+- State assumptions, limitations and open issues: the 3-slot cap, 14-day window, 6 rooms and 60-minute slots are team assumptions.
+- Do not claim the code was run or tests passed without real execution evidence. If nothing was executed, say so.
